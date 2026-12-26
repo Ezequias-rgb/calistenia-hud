@@ -1,0 +1,1904 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#040a12" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>CALISTENIA HUD // Guillermo García</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-void: #040a12;
+      --bg-panel: rgba(7, 20, 34, 0.84);
+      --bg-panel-solid: #071422;
+      --bg-card: rgba(10, 27, 45, 0.72);
+      --cyan: #29f2ff;
+      --cyan-mid: #00c8ff;
+      --cyan-dim: rgba(41, 242, 255, 0.25);
+      --cyan-faint: rgba(41, 242, 255, 0.08);
+      --text-main: #e6fbff;
+      --text-sub: #7eb8cc;
+      --text-muted: #4b798c;
+      --danger: #ff4757;
+      --danger-glow: rgba(255, 71, 87, 0.35);
+      --success: #22e58b;
+      --success-glow: rgba(34, 229, 139, 0.28);
+      --font-hud: 'Orbitron', 'Rajdhani', system-ui, sans-serif;
+      --font-ui: 'Rajdhani', system-ui, -apple-system, sans-serif;
+      --font-mono: 'Share Tech Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    input, textarea, select {
+      user-select: text;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-void);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    /* Futuristic HUD Background Grid */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% 18%, rgba(0, 212, 255, 0.12), transparent 55%),
+        linear-gradient(rgba(41, 242, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(41, 242, 255, 0.035) 1px, transparent 1px);
+      background-size: 100% 100%, 28px 28px, 28px 28px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* HOLO-SCAN SPLASH SCREEN */
+    #splash {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: radial-gradient(circle at 50% 45%, #071d2e 0%, #03070d 75%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+    #splash.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .splash-laser {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--cyan), #fff, var(--cyan), transparent);
+      box-shadow: 0 0 18px var(--cyan), 0 0 35px var(--cyan-mid);
+      animation: laserScan 1.5s ease-in-out forwards;
+    }
+    @keyframes laserScan {
+      0% { top: 8%; opacity: 0.2; }
+      20% { opacity: 1; }
+      85% { top: 88%; opacity: 0.9; }
+      100% { top: 94%; opacity: 0; }
+    }
+    .splash-top {
+      position: absolute;
+      top: 18px;
+      left: 18px;
+      right: 18px;
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-sub);
+      letter-spacing: 0.8px;
+    }
+    .splash-title {
+      font-family: var(--font-hud);
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: 3px;
+      color: var(--cyan);
+      text-shadow: 0 0 14px rgba(41, 242, 255, 0.75), 0 0 30px rgba(0, 200, 255, 0.35);
+      text-align: center;
+      margin: 0 0 8px 0;
+    }
+    .splash-credit {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 1.5px;
+      color: var(--text-main);
+      border-left: 2px solid var(--cyan);
+      border-right: 2px solid var(--cyan);
+      padding: 4px 14px;
+      margin-bottom: 26px;
+      background: rgba(41, 242, 255, 0.06);
+    }
+    .splash-radar {
+      width: 170px;
+      height: 170px;
+      position: relative;
+      margin-bottom: 28px;
+    }
+    .splash-radar svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 0 10px rgba(41, 242, 255, 0.45));
+    }
+    .spin-slow {
+      transform-origin: 100px 100px;
+      animation: spin 6s linear infinite;
+    }
+    .spin-rev {
+      transform-origin: 100px 100px;
+      animation: spinRev 9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes spinRev { to { transform: rotate(-360deg); } }
+    .splash-bar-wrap {
+      width: 240px;
+      border: 1px solid var(--cyan-dim);
+      padding: 6px 10px;
+      background: rgba(4, 15, 26, 0.8);
+    }
+    .splash-bar-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--cyan);
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .splash-bar-track {
+      height: 6px;
+      background: rgba(41, 242, 255, 0.14);
+      overflow: hidden;
+    }
+    .splash-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan-mid), var(--cyan), #fff);
+      box-shadow: 0 0 10px var(--cyan);
+      animation: loadBar 1.45s cubic-bezier(.22,.8,.36,1) forwards;
+    }
+    @keyframes loadBar {
+      0% { width: 5%; }
+      60% { width: 78%; }
+      100% { width: 100%; }
+    }
+
+    /* APP LAYOUT */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 10px 14px 92px 14px;
+    }
+
+    /* TOP HUD STATUS BAR */
+    .hud-microbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.8px;
+      color: var(--text-sub);
+      padding: 2px 2px 8px 2px;
+      border-bottom: 1px solid rgba(41, 242, 255, 0.14);
+      margin-bottom: 10px;
+    }
+    .status-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+
+    /* HEADER */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .brand-title {
+      font-family: var(--font-hud);
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: 1.6px;
+      color: var(--cyan);
+      text-shadow: 0 0 12px rgba(41, 242, 255, 0.55);
+      line-height: 1.1;
+    }
+    .brand-sub {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-sub);
+      letter-spacing: 0.9px;
+      margin-top: 3px;
+    }
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .hud-pill-btn {
+      background: rgba(8, 28, 46, 0.85);
+      border: 1px solid var(--cyan-dim);
+      color: var(--cyan);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 8px 11px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      box-shadow: inset 0 0 10px rgba(41, 242, 255, 0.08);
+      transition: all 0.15s ease;
+    }
+    .hud-pill-btn:active {
+      transform: scale(0.95);
+      background: rgba(41, 242, 255, 0.18);
+      border-color: var(--cyan);
+    }
+    .hud-pill-btn.muted {
+      color: var(--text-muted);
+      border-color: rgba(126, 184, 204, 0.2);
+    }
+
+    /* HUD PANEL WITH CORNER BRACKETS */
+    .hud-panel {
+      position: relative;
+      background: var(--bg-panel);
+      border: 1px solid rgba(41, 242, 255, 0.26);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 0 22px rgba(0, 180, 255, 0.07), inset 0 0 18px rgba(0, 180, 255, 0.04);
+      backdrop-filter: blur(8px);
+    }
+    .hud-panel::before, .hud-panel::after {
+      content: "";
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-color: var(--cyan);
+      border-style: solid;
+      pointer-events: none;
+    }
+    .hud-panel::before {
+      top: -1px; left: -1px;
+      border-width: 2px 0 0 2px;
+      border-top-left-radius: 12px;
+    }
+    .hud-panel::after {
+      bottom: -1px; right: -1px;
+      border-width: 0 2px 2px 0;
+      border-bottom-right-radius: 12px;
+    }
+
+    .panel-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 1.2px;
+      color: var(--cyan);
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    /* MODE SWITCHER */
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: rgba(3, 12, 22, 0.85);
+      border: 1px solid rgba(41, 242, 255, 0.18);
+      border-radius: 9px;
+      padding: 4px;
+      margin-bottom: 12px;
+    }
+    .mode-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-sub);
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.6px;
+      padding: 9px 6px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .mode-btn.active {
+      background: linear-gradient(180deg, rgba(41, 242, 255, 0.22), rgba(0, 160, 220, 0.12));
+      border-color: var(--cyan);
+      color: #fff;
+      text-shadow: 0 0 8px rgba(41, 242, 255, 0.7);
+      box-shadow: 0 0 14px rgba(41, 242, 255, 0.2);
+    }
+
+    /* RADAR TIMER DIAL */
+    .radar-wrap {
+      position: relative;
+      width: 214px;
+      height: 214px;
+      margin: 4px auto 10px auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .radar-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .radar-progress {
+      transform: rotate(-90deg);
+      transform-origin: 110px 110px;
+      transition: stroke-dashoffset 0.25s linear, stroke 0.2s ease;
+    }
+    .radar-center {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .timer-display {
+      font-family: var(--font-hud);
+      font-size: 40px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: #fff;
+      text-shadow: 0 0 16px rgba(41, 242, 255, 0.7);
+      line-height: 1;
+    }
+    .timer-display.urgent {
+      color: var(--danger);
+      text-shadow: 0 0 18px var(--danger-glow);
+    }
+    .timer-display.done {
+      color: var(--success);
+      text-shadow: 0 0 18px var(--success-glow);
+    }
+    .timer-status {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-sub);
+      margin-top: 6px;
+      max-width: 145px;
+      line-height: 1.25;
+    }
+
+    /* PRESET CHIPS */
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+    .chip {
+      background: rgba(6, 22, 38, 0.9);
+      border: 1px solid rgba(41, 242, 255, 0.24);
+      color: var(--text-sub);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      padding: 7px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .chip.active {
+      background: rgba(41, 242, 255, 0.18);
+      border-color: var(--cyan);
+      color: #fff;
+      box-shadow: 0 0 10px rgba(41, 242, 255, 0.28);
+    }
+    .chip:active { transform: scale(0.95); }
+
+    /* TIMER CONTROLS */
+    .timer-controls {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .btn-primary {
+      background: linear-gradient(180deg, rgba(41, 242, 255, 0.28), rgba(0, 150, 210, 0.22));
+      border: 1.5px solid var(--cyan);
+      color: #fff;
+      font-family: var(--font-hud);
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 1.2px;
+      padding: 13px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 0 16px rgba(41, 242, 255, 0.25), inset 0 0 12px rgba(41, 242, 255, 0.15);
+      transition: all 0.15s ease;
+    }
+    .btn-primary:active { transform: scale(0.97); }
+    .btn-primary.running {
+      background: linear-gradient(180deg, rgba(255, 71, 87, 0.28), rgba(180, 30, 45, 0.22));
+      border-color: var(--danger);
+      box-shadow: 0 0 16px var(--danger-glow);
+    }
+    .btn-secondary {
+      background: rgba(8, 25, 42, 0.85);
+      border: 1px solid rgba(41, 242, 255, 0.3);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.6px;
+      padding: 13px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .btn-secondary:active { transform: scale(0.97); }
+
+    .btn-plancha-send {
+      width: 100%;
+      margin-bottom: 10px;
+      background: rgba(34, 229, 139, 0.14);
+      border: 1px solid var(--success);
+      color: var(--success);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 9px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: none;
+    }
+    .btn-plancha-send.show { display: block; }
+
+    /* CHECKBOX TOGGLES */
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 4px;
+    }
+    .hud-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      color: var(--text-sub);
+      cursor: pointer;
+    }
+    .hud-check input {
+      accent-color: var(--cyan);
+      width: 16px;
+      height: 16px;
+    }
+
+    /* ROUTINE CARDS */
+    .routine-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .routine-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(41, 242, 255, 0.22);
+      border-radius: 9px;
+      padding: 10px 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .routine-card.active {
+      border-color: var(--cyan);
+      background: rgba(41, 242, 255, 0.14);
+      box-shadow: 0 0 12px rgba(41, 242, 255, 0.2);
+    }
+    .routine-card h4 {
+      margin: 0 0 3px 0;
+      font-family: var(--font-hud);
+      font-size: 12px;
+      color: var(--cyan);
+    }
+    .routine-card p {
+      margin: 0 0 5px 0;
+      font-size: 12px;
+      color: var(--text-sub);
+      line-height: 1.2;
+    }
+    .routine-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--success);
+    }
+
+    /* FORM ELEMENTS */
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .field-label {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-sub);
+      margin-bottom: 5px;
+      letter-spacing: 0.6px;
+    }
+    .hud-input {
+      width: 100%;
+      background: rgba(3, 12, 22, 0.9);
+      border: 1px solid rgba(41, 242, 255, 0.28);
+      border-radius: 8px;
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 15px;
+      padding: 10px 11px;
+      outline: none;
+    }
+    .hud-input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 10px rgba(41, 242, 255, 0.25);
+    }
+
+    .ex-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .ex-btn {
+      background: rgba(6, 22, 38, 0.85);
+      border: 1px solid rgba(41, 242, 255, 0.24);
+      color: var(--text-sub);
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 15px;
+      padding: 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+    .ex-btn.active {
+      background: rgba(41, 242, 255, 0.18);
+      border-color: var(--cyan);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(41, 242, 255, 0.24);
+    }
+
+    .stepper {
+      display: grid;
+      grid-template-columns: 42px 1fr 42px;
+      gap: 6px;
+      align-items: center;
+    }
+    .step-btn {
+      height: 42px;
+      background: rgba(10, 32, 52, 0.9);
+      border: 1px solid rgba(41, 242, 255, 0.32);
+      border-radius: 8px;
+      color: var(--cyan);
+      font-family: var(--font-hud);
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .step-btn:active { background: rgba(41, 242, 255, 0.22); }
+
+    .btn-save {
+      width: 100%;
+      margin-top: 10px;
+      background: linear-gradient(180deg, rgba(34, 229, 139, 0.28), rgba(14, 150, 90, 0.22));
+      border: 1.5px solid var(--success);
+      color: #fff;
+      font-family: var(--font-hud);
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 1.4px;
+      padding: 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 0 18px var(--success-glow);
+    }
+    .btn-save:active { transform: scale(0.98); }
+
+    /* LIST ITEMS */
+    .log-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: rgba(4, 15, 27, 0.78);
+      border: 1px solid rgba(41, 242, 255, 0.16);
+      border-left: 3px solid var(--cyan);
+      border-radius: 8px;
+      padding: 9px 10px;
+      margin-bottom: 7px;
+    }
+    .log-main {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .log-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+    .btn-del {
+      background: rgba(255, 71, 87, 0.12);
+      border: 1px solid rgba(255, 71, 87, 0.45);
+      color: var(--danger);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 6px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    /* KPI & CHARTS */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 9px;
+      margin-bottom: 12px;
+    }
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(41, 242, 255, 0.2);
+      border-radius: 9px;
+      padding: 11px;
+    }
+    .kpi-val {
+      font-family: var(--font-hud);
+      font-size: 22px;
+      color: var(--cyan);
+      text-shadow: 0 0 10px rgba(41, 242, 255, 0.45);
+    }
+    .kpi-lbl {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    .chart-box {
+      width: 100%;
+      height: 155px;
+      background: rgba(3, 11, 20, 0.85);
+      border: 1px solid rgba(41, 242, 255, 0.16);
+      border-radius: 8px;
+      padding: 8px;
+      margin-top: 6px;
+    }
+
+    /* TSV TEXTAREA */
+    .tsv-area {
+      width: 100%;
+      min-height: 150px;
+      background: rgba(2, 9, 17, 0.95);
+      border: 1px solid rgba(41, 242, 255, 0.28);
+      border-radius: 8px;
+      color: var(--cyan);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 10px;
+      white-space: pre;
+      overflow-x: auto;
+      outline: none;
+    }
+
+    /* TABS */
+    .tab-view { display: none; }
+    .tab-view.active { display: block; }
+
+    /* BOTTOM NAV */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      background: rgba(4, 11, 20, 0.95);
+      border-top: 1px solid rgba(41, 242, 255, 0.28);
+      backdrop-filter: blur(12px);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 6px 6px calc(6px + env(safe-area-inset-bottom)) 6px;
+    }
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 7px 4px;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+    }
+    .nav-btn svg { width: 20px; height: 20px; stroke: currentColor; }
+    .nav-btn.active {
+      color: var(--cyan);
+      background: rgba(41, 242, 255, 0.1);
+      text-shadow: 0 0 8px rgba(41, 242, 255, 0.6);
+    }
+
+    /* TOAST */
+    #toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-80px);
+      z-index: 10000;
+      background: rgba(6, 24, 40, 0.96);
+      border: 1px solid var(--cyan);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 10px 16px;
+      border-radius: 8px;
+      box-shadow: 0 0 20px rgba(41, 242, 255, 0.35);
+      transition: transform 0.28s ease;
+      max-width: 90vw;
+      text-align: center;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+
+    .date-header {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--cyan);
+      margin: 12px 0 6px 0;
+      padding-bottom: 4px;
+      border-bottom: 1px solid rgba(41, 242, 255, 0.18);
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+
+<!-- HOLO-SCAN SPLASH -->
+<div id="splash" onclick="hideSplash()">
+  <div class="splash-laser"></div>
+  <div class="splash-top">
+    <span>SYSTEM: ONLINE // HUD v2.0</span>
+    <span>PWA: STANDALONE</span>
+  </div>
+  <h1 class="splash-title">CALISTENIA HUD</h1>
+  <div class="splash-credit">DESIGNED BY GUILLERMO GARCÍA</div>
+  <div class="splash-radar">
+    <svg viewBox="0 0 200 200">
+      <circle cx="100" cy="100" r="88" fill="none" stroke="rgba(41,242,255,0.22)" stroke-width="1.5"/>
+      <circle cx="100" cy="100" r="76" fill="none" stroke="#29f2ff" stroke-width="2" stroke-dasharray="18 8 4 8" class="spin-slow"/>
+      <circle cx="100" cy="100" r="56" fill="none" stroke="rgba(41,242,255,0.55)" stroke-width="1.5" stroke-dasharray="8 6" class="spin-rev"/>
+      <circle cx="100" cy="100" r="36" fill="rgba(41,242,255,0.08)" stroke="#29f2ff" stroke-width="1.5"/>
+      <line x1="100" y1="100" x2="162" y2="38" stroke="#29f2ff" stroke-width="2.5" stroke-linecap="round"/>
+      <polygon points="103,78 90,101 100,101 97,122 110,99 100,99" fill="#e6fbff"/>
+    </svg>
+  </div>
+  <div class="splash-bar-wrap">
+    <div class="splash-bar-label">
+      <span>INITIALIZING ENGINE...</span>
+      <span id="splashPct">100% READY</span>
+    </div>
+    <div class="splash-bar-track"><div class="splash-bar-fill"></div></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<div class="app-shell">
+  <!-- MICRO HUD BAR -->
+  <div class="hud-microbar">
+    <span><span class="status-dot"></span>SYSTEM: ONLINE // MIÉ &amp; DOM</span>
+    <span id="wakeStatus">HOY: --</span>
+  </div>
+
+  <!-- HEADER -->
+  <header class="header">
+    <div>
+      <div class="brand-title">CALISTENIA HUD</div>
+      <div class="brand-sub">[ DESIGNED BY GUILLERMO GARCÍA ]</div>
+    </div>
+    <div class="header-actions">
+      <button class="hud-pill-btn" onclick="testBell()" title="Probar campana">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        Campana
+      </button>
+      <button class="hud-pill-btn" id="btnSoundToggle" onclick="toggleSound()" title="Silenciar/Activar sonido">
+        <svg id="iconSoundOn" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== TAB 1: ENTRENAR ==================== -->
+  <section id="tab-train" class="tab-view active">
+    <!-- TIMER PANEL -->
+    <div class="hud-panel">
+      <div class="mode-switch">
+        <button class="mode-btn active" id="modeRestBtn" onclick="setTimerMode('rest')">DESCANSO</button>
+        <button class="mode-btn" id="modePlankBtn" onclick="setTimerMode('plank')">EJERCICIO / PLANCHA</button>
+      </div>
+
+      <!-- HOLOGRAPHIC RADAR DIAL -->
+      <div class="radar-wrap">
+        <svg class="radar-svg" viewBox="0 0 220 220">
+          <!-- Outer faint ring -->
+          <circle cx="110" cy="110" r="102" fill="none" stroke="rgba(41,242,255,0.16)" stroke-width="1"/>
+          <!-- Rotating dashed HUD ring -->
+          <circle cx="110" cy="110" r="95" fill="none" stroke="rgba(41,242,255,0.32)" stroke-width="1.5" stroke-dasharray="10 6 2 6"/>
+          <!-- Background progress track -->
+          <circle cx="110" cy="110" r="82" fill="rgba(4,16,28,0.6)" stroke="rgba(41,242,255,0.12)" stroke-width="8"/>
+          <!-- Active glowing progress arc -->
+          <circle id="radarArc" class="radar-progress" cx="110" cy="110" r="82" fill="none" stroke="#29f2ff" stroke-width="8" stroke-linecap="round" stroke-dasharray="515.22" stroke-dashoffset="0"/>
+          <!-- Inner subtle circle -->
+          <circle cx="110" cy="110" r="68" fill="none" stroke="rgba(41,242,255,0.22)" stroke-width="1" stroke-dasharray="3 5"/>
+        </svg>
+        <div class="radar-center">
+          <div id="timerDisplay" class="timer-display">01:30</div>
+          <div id="timerStatus" class="timer-status">LISTO // DESCANSO 90s</div>
+        </div>
+      </div>
+
+      <!-- PRESETS -->
+      <div id="restPresets" class="preset-row">
+        <button class="chip" onclick="selectRestPreset(30)">30s</button>
+        <button class="chip" onclick="selectRestPreset(60)">60s</button>
+        <button class="chip active" onclick="selectRestPreset(90)">90s</button>
+        <button class="chip" onclick="selectRestPreset(120)">120s</button>
+        <button class="chip" onclick="selectRestPreset(150)">150s</button>
+      </div>
+      <div id="plankPresets" class="preset-row" style="display:none;">
+        <button class="chip" onclick="selectPlankPreset(60)">60s</button>
+        <button class="chip active" onclick="selectPlankPreset(90)">90s</button>
+        <button class="chip" onclick="selectPlankPreset(120)">120s</button>
+        <button class="chip" onclick="selectPlankPreset(0)">Libre (↑)</button>
+      </div>
+
+      <button id="btnSendPlank" class="btn-plancha-send" onclick="sendPlankToForm()">
+        ↳ PASAR TIEMPO A DURACION_PLANCHA
+      </button>
+
+      <!-- CONTROLS -->
+      <div class="timer-controls">
+        <button id="btnStartPause" class="btn-primary" onclick="toggleTimer()">▶ INICIAR</button>
+        <button class="btn-secondary" onclick="resetTimer()">↺ REINICIAR</button>
+      </div>
+
+      <div class="toggle-row">
+        <label class="hud-check">
+          <input type="checkbox" id="chkBeeps" checked onchange="savePrefs()">
+          Beeps últimos 3s
+        </label>
+        <label class="hud-check">
+          <input type="checkbox" id="chkAutoRest" checked onchange="savePrefs()">
+          Auto-descanso al guardar
+        </label>
+      </div>
+    </div>
+
+    <!-- RUTINA SUGERIDA -->
+    <div class="hud-panel">
+      <div class="panel-label">
+        <span>RUTINA SUGERIDA (MIÉ / DOM)</span>
+        <span id="nextDayBadge" style="color:var(--text-sub)">--</span>
+      </div>
+      <div class="routine-grid">
+        <div class="routine-card active" id="rc-A" onclick="applyRoutine('A')">
+          <h4>RUTINA A</h4>
+          <p>Flexiones + Plancha</p>
+          <div class="routine-badge" id="stageHintA">STAGE 18 S4</div>
+        </div>
+        <div class="routine-card" id="rc-B" onclick="applyRoutine('B')">
+          <h4>RUTINA B</h4>
+          <p>Pull up + Chin up</p>
+          <div class="routine-badge" id="stageHintB">STAGE 90S S3</div>
+        </div>
+        <div class="routine-card" id="rc-FULL" onclick="applyRoutine('FULL')">
+          <h4>COMPLETA</h4>
+          <p>4 ejercicios</p>
+          <div class="routine-badge">FULL BODY</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- REGISTRAR BLOQUE -->
+    <div class="hud-panel">
+      <div class="panel-label">
+        <span>REGISTRAR BLOQUE</span>
+        <span style="color:var(--text-sub)">FORMATO 8 COLS</span>
+      </div>
+
+      <div class="form-grid-2">
+        <div>
+          <label class="field-label">FECHA (DD/MM/YYYY)</label>
+          <input type="text" id="inFecha" class="hud-input" />
+        </div>
+        <div>
+          <label class="field-label">STAGE</label>
+          <input type="text" id="inStage" class="hud-input" placeholder="STAGE 18 S4" />
+        </div>
+      </div>
+
+      <label class="field-label">EJERCICIO</label>
+      <div class="ex-grid">
+        <button class="ex-btn active" data-ex="flexiones" onclick="selectExercise('flexiones')">Flexiones</button>
+        <button class="ex-btn" data-ex="plancha" onclick="selectExercise('plancha')">Plancha</button>
+        <button class="ex-btn" data-ex="pull up" onclick="selectExercise('pull up')">Pull up</button>
+        <button class="ex-btn" data-ex="chin up" onclick="selectExercise('chin up')">Chin up</button>
+      </div>
+
+      <div class="form-grid-2">
+        <div>
+          <label class="field-label">BLOQUE</label>
+          <div class="stepper">
+            <button class="step-btn" onclick="stepVal('inBloque', -1, 1)">-</button>
+            <input type="number" id="inBloque" class="hud-input" value="1" min="1" style="text-align:center;" />
+            <button class="step-btn" onclick="stepVal('inBloque', 1, 1)">+</button>
+          </div>
+        </div>
+        <div id="wrapReps">
+          <label class="field-label">REPETICIONES</label>
+          <div class="stepper">
+            <button class="step-btn" onclick="stepVal('inReps', -1, 0)">-</button>
+            <input type="number" id="inReps" class="hud-input" value="18" step="0.1" min="0" style="text-align:center;" />
+            <button class="step-btn" onclick="stepVal('inReps', 1, 0)">+</button>
+          </div>
+        </div>
+        <div id="wrapPlancha" style="display:none;">
+          <label class="field-label">DURACION_PLANCHA (s)</label>
+          <div class="stepper">
+            <button class="step-btn" onclick="stepVal('inPlancha', -10, 0)">-</button>
+            <input type="number" id="inPlancha" class="hud-input" value="90" min="0" style="text-align:center;" />
+            <button class="step-btn" onclick="stepVal('inPlancha', 10, 0)">+</button>
+          </div>
+        </div>
+      </div>
+
+      <label class="field-label">NOTAS</label>
+      <div class="preset-row" style="justify-content:flex-start; margin-bottom:8px;">
+        <button class="chip active" onclick="setNote('Constante', this)">Constante</button>
+        <button class="chip" onclick="setNote('Pesado', this)">Pesado</button>
+        <button class="chip" onclick="setNote('Pesado al final', this)">Pesado al final</button>
+        <button class="chip" onclick="setNote('Muy pesado al final', this)">Muy pesado al final</button>
+      </div>
+      <input type="text" id="inNotas" class="hud-input" value="Constante" style="margin-bottom:12px;" />
+
+      <label class="field-label">DESCANSO_SEGUNDOS (AUTO-INICIA AL GUARDAR)</label>
+      <div class="preset-row" style="justify-content:flex-start; margin-bottom:8px;" id="formRestChips">
+        <button class="chip" onclick="setFormRest('30', this)">30s</button>
+        <button class="chip" onclick="setFormRest('60', this)">60s</button>
+        <button class="chip active" onclick="setFormRest('90', this)">90s</button>
+        <button class="chip" onclick="setFormRest('120', this)">120s</button>
+        <button class="chip" onclick="setFormRest('150', this)">150s</button>
+        <button class="chip" onclick="setFormRest('', this)">Vacío (último)</button>
+      </div>
+      <input type="number" id="inDescanso" class="hud-input" value="90" placeholder="Vacío si es último bloque" />
+
+      <button class="btn-save" onclick="saveBlock()">✓ GUARDAR BLOQUE</button>
+    </div>
+
+    <!-- BLOQUES DE HOY -->
+    <div class="hud-panel">
+      <div class="panel-label">
+        <span>BLOQUES DE HOY</span>
+        <span id="todayCount" style="color:var(--success)">0 REGISTROS</span>
+      </div>
+      <div id="todayList"></div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: HISTORIAL ==================== -->
+  <section id="tab-history" class="tab-view">
+    <div class="hud-panel">
+      <div class="panel-label">
+        <span>HISTORIAL DE SESIONES</span>
+        <span id="totalLogsCount">0</span>
+      </div>
+      <div class="preset-row" style="justify-content:flex-start;" id="historyFilterRow">
+        <button class="chip active" onclick="filterHistory('all', this)">Todos</button>
+        <button class="chip" onclick="filterHistory('flexiones', this)">Flexiones</button>
+        <button class="chip" onclick="filterHistory('plancha', this)">Plancha</button>
+        <button class="chip" onclick="filterHistory('pull up', this)">Pull up</button>
+        <button class="chip" onclick="filterHistory('chin up', this)">Chin up</button>
+      </div>
+      <div id="historyList"></div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: PROGRESO ==================== -->
+  <section id="tab-progress" class="tab-view">
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-val" id="kpiSessions">0</div>
+        <div class="kpi-lbl">SESIONES REGISTRADAS</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val" id="kpiBlocks">0</div>
+        <div class="kpi-lbl">BLOQUES TOTALES</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val" id="kpiMaxPush">0</div>
+        <div class="kpi-lbl">MAX REPS FLEXIONES</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val" id="kpiMaxPlank">0s</div>
+        <div class="kpi-lbl">MAX PLANCHA</div>
+      </div>
+    </div>
+
+    <div class="hud-panel">
+      <div class="panel-label"><span>FLEXIONES // VOLUMEN POR SESIÓN</span></div>
+      <div class="chart-box" id="chartFlexiones"></div>
+    </div>
+
+    <div class="hud-panel">
+      <div class="panel-label"><span>PLANCHA // SEGUNDOS TOTALES POR SESIÓN</span></div>
+      <div class="chart-box" id="chartPlancha"></div>
+    </div>
+
+    <div class="hud-panel">
+      <div class="panel-label"><span>PULL UP + CHIN UP // REPS POR SESIÓN</span></div>
+      <div class="chart-box" id="chartPulls"></div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: EXPORTAR ==================== -->
+  <section id="tab-export" class="tab-view">
+    <div class="hud-panel">
+      <div class="panel-label">
+        <span>EXPORTAR TSV PARA VS CODE</span>
+        <span style="color:var(--success)">TAB-SEPARATED</span>
+      </div>
+      <div class="timer-controls" style="grid-template-columns:1fr 1fr; margin-bottom:8px;">
+        <button class="btn-primary" style="font-size:12px; padding:11px;" onclick="copyTSV(false)">COPIAR TODO</button>
+        <button class="btn-secondary" style="font-size:12px; padding:11px;" onclick="copyTSV(true)">COPIAR SOLO HOY</button>
+      </div>
+      <button class="btn-secondary" style="width:100%; margin-bottom:10px; font-size:12px; padding:10px;" onclick="downloadTSV()">⬇ DESCARGAR ARCHIVO .TSV</button>
+      <textarea id="tsvPreview" class="tsv-area" readonly></textarea>
+    </div>
+
+    <div class="hud-panel">
+      <div class="panel-label">
+        <span>IMPORTAR HISTORIAL TSV</span>
+        <span style="color:var(--text-sub)">FUSIONA SIN DUPLICADOS</span>
+      </div>
+      <textarea id="tsvImport" class="tsv-area" placeholder="Pega aquí tus filas de VS Code (con o sin encabezado)..."></textarea>
+      <button class="btn-save" style="margin-top:8px; font-size:13px; padding:11px;" onclick="importTSV()">IMPORTAR Y FUSIONAR</button>
+    </div>
+  </section>
+</div>
+
+<!-- BOTTOM NAVIGATION -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" onclick="switchTab('train', this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+    <span>Entrenar</span>
+  </button>
+  <button class="nav-btn" onclick="switchTab('history', this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+    <span>Historial</span>
+  </button>
+  <button class="nav-btn" onclick="switchTab('progress', this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    <span>Progreso</span>
+  </button>
+  <button class="nav-btn" onclick="switchTab('export', this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    <span>Exportar</span>
+  </button>
+</nav>
+
+<script>
+  // ==================== SERVICE WORKER ====================
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
+  // ==================== SPLASH ====================
+  function hideSplash() {
+    document.getElementById('splash').classList.add('hide');
+  }
+  setTimeout(hideSplash, 1650);
+
+  // ==================== SEED DATA (Últimas 5 sesiones reales) ====================
+  const STORAGE_KEY = 'calistenia_hud_logs_v2';
+  const PREFS_KEY = 'calistenia_hud_prefs_v2';
+
+  const SEED_TSV = `18/12/2026\tSTAGE 18 S1\t1\t18\t\tConstante\tflexiones\t90
+18/12/2026\tSTAGE 18 S1\t2\t18\t\tConstante\tflexiones\t90
+18/12/2026\tSTAGE 18 S1\t3\t18\t\tConstante\tflexiones\t90
+18/12/2026\tSTAGE 18 S1\t4\t18\t\tPesado al final\tflexiones\t90
+18/12/2026\tSTAGE 18 S1\t5\t18\t\tMuy pesado al final\tflexiones\t
+18/12/2026\tSTAGE 18 S1\t1\t\t90\tConstante\tplancha\t60
+18/12/2026\tSTAGE 18 S1\t2\t\t90\tConstante\tplancha\t90
+18/12/2026\tSTAGE 18 S1\t3\t\t90\tConstante\tplancha\t
+20/12/2026\tSTAGE 90S S1\t1\t2\t\tConstante\tpull up\t90
+20/12/2026\tSTAGE 90S S1\t2\t1\t\tConstante\tpull up\t90
+20/12/2026\tSTAGE 90S S1\t3\t1\t\tConstante\tpull up\t90
+20/12/2026\tSTAGE 90S S1\t4\t1\t\tConstante\tpull up\t90
+20/12/2026\tSTAGE 90S S1\t5\t1\t\tConstante\tpull up\t90
+20/12/2026\tSTAGE 90S S1\t1\t2\t\tConstante\tchin up\t90
+20/12/2026\tSTAGE 90S S1\t2\t2\t\tConstante\tchin up\t90
+20/12/2026\tSTAGE 90S S1\t3\t2\t\tConstante\tchin up\t90
+20/12/2026\tSTAGE 90S S1\t4\t2\t\tPesado al final\tchin up\t90
+20/12/2026\tSTAGE 90S S1\t5\t2\t\tPesado\tchin up\t
+22/12/2026\tSTAGE 18 S2\t1\t18\t\tConstante\tflexiones\t90
+22/12/2026\tSTAGE 18 S2\t2\t18\t\tConstante\tflexiones\t90
+22/12/2026\tSTAGE 18 S2\t3\t18\t\tConstante\tflexiones\t90
+22/12/2026\tSTAGE 18 S2\t4\t18\t\tPesado al final\tflexiones\t90
+22/12/2026\tSTAGE 18 S2\t5\t18\t\tPesado al final\tflexiones\t
+22/12/2026\tSTAGE 18 S2\t1\t\t90\tConstante\tplancha\t90
+22/12/2026\tSTAGE 18 S2\t2\t\t90\tConstante\tplancha\t90
+22/12/2026\tSTAGE 18 S2\t3\t\t90\tConstante\tplancha\t
+24/12/2026\tSTAGE 90S S2\t1\t2\t\tConstante\tpull up\t90
+24/12/2026\tSTAGE 90S S2\t2\t1\t\tConstante\tpull up\t90
+24/12/2026\tSTAGE 90S S2\t3\t1\t\tConstante\tpull up\t90
+24/12/2026\tSTAGE 90S S2\t4\t1\t\tConstante\tpull up\t90
+24/12/2026\tSTAGE 90S S2\t5\t1\t\tConstante\tpull up\t90
+24/12/2026\tSTAGE 90S S2\t1\t2\t\tConstante\tchin up\t90
+24/12/2026\tSTAGE 90S S2\t2\t2\t\tConstante\tchin up\t90
+24/12/2026\tSTAGE 90S S2\t3\t2\t\tConstante\tchin up\t90
+24/12/2026\tSTAGE 90S S2\t4\t2\t\tPesado al final\tchin up\t90
+24/12/2026\tSTAGE 90S S2\t5\t2\t\tPesado\tchin up\t
+26/12/2026\tSTAGE 18 S3\t1\t18\t\tConstante\tflexiones\t90
+26/12/2026\tSTAGE 18 S3\t2\t18\t\tConstante\tflexiones\t90
+26/12/2026\tSTAGE 18 S3\t3\t18\t\tConstante\tflexiones\t90
+26/12/2026\tSTAGE 18 S3\t4\t18\t\tConstante\tflexiones\t90
+26/12/2026\tSTAGE 18 S3\t5\t18\t\tPesado al final\tflexiones\t
+26/12/2026\tSTAGE 18 S3\t1\t\t90\tConstante\tplancha\t90
+26/12/2026\tSTAGE 18 S3\t2\t\t90\tConstante\tplancha\t90
+26/12/2026\tSTAGE 18 S3\t3\t\t90\tConstante\tplancha\t`;
+
+  let logs = [];
+  let soundEnabled = true;
+  let currentExercise = 'flexiones';
+  let historyFilter = 'all';
+
+  // Timer state
+  let timerMode = 'rest'; // 'rest' | 'plank'
+  let timerTarget = 90;   // seconds (0 = free stopwatch in plank mode)
+  let timerRemaining = 90;
+  let timerElapsed = 0;
+  let timerRunning = false;
+  let timerInterval = null;
+  let timerEndTs = 0;
+  let timerStartTs = 0;
+  let lastBeepSec = -1;
+  let wakeLock = null;
+  const ARC_CIRCUMFERENCE = 2 * Math.PI * 82; // 515.22
+
+  // ==================== AUDIO ENGINE (WEB AUDIO) ====================
+  let audioCtx = null;
+  function getAudioCtx() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+    return audioCtx;
+  }
+
+  function playBeep(freq = 880, dur = 0.12) {
+    if (!soundEnabled) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    gain.gain.setValueAtTime(0.18, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + dur);
+  }
+
+  function playBell() {
+    if (!soundEnabled) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // Metallic gym bell harmonics
+    const freqs = [587.33, 1174.66, 1760, 2489, 3136];
+    const gains = [0.32, 0.22, 0.14, 0.08, 0.05];
+    freqs.forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+      osc.frequency.setValueAtTime(f, now);
+      g.gain.setValueAtTime(gains[idx], now);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + 1.45 - idx * 0.12);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 1.5);
+    });
+    if (navigator.vibrate) {
+      navigator.vibrate([220, 90, 220, 90, 420]);
+    }
+  }
+
+  function testBell() {
+    playBell();
+    showToast('CAMPANA ACTIVADA // AUDIO LISTO');
+  }
+
+  function toggleSound() {
+    soundEnabled = !soundEnabled;
+    const btn = document.getElementById('btnSoundToggle');
+    btn.classList.toggle('muted', !soundEnabled);
+    savePrefs();
+    showToast(soundEnabled ? 'SONIDO: ACTIVADO' : 'SONIDO: SILENCIADO');
+  }
+
+  // ==================== WAKE LOCK ====================
+  async function requestWakeLock() {
+    try {
+      if ('wakeLock' in navigator && !wakeLock) {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => { wakeLock = null; });
+      }
+    } catch (e) {}
+  }
+  function releaseWakeLock() {
+    if (wakeLock) {
+      wakeLock.release().catch(() => {});
+      wakeLock = null;
+    }
+  }
+
+  // ==================== TIMER LOGIC ====================
+  function formatTime(sec) {
+    const s = Math.max(0, Math.ceil(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+  }
+
+  function updateRadarVisual() {
+    const disp = document.getElementById('timerDisplay');
+    const arc = document.getElementById('radarArc');
+    const status = document.getElementById('timerStatus');
+    disp.classList.remove('urgent', 'done');
+
+    if (timerMode === 'plank' && timerTarget === 0) {
+      // Free stopwatch
+      disp.textContent = formatTime(timerElapsed);
+      const frac = (timerElapsed % 60) / 60;
+      arc.style.strokeDashoffset = ARC_CIRCUMFERENCE * (1 - frac);
+      arc.style.stroke = '#29f2ff';
+      status.textContent = timerRunning ? 'PLANCHA LIBRE // EN CURSO' : 'PLANCHA LIBRE // LISTO';
+      return;
+    }
+
+    disp.textContent = formatTime(timerRemaining);
+    const ratio = timerTarget > 0 ? Math.max(0, Math.min(1, timerRemaining / timerTarget)) : 0;
+    arc.style.strokeDashoffset = ARC_CIRCUMFERENCE * (1 - ratio);
+
+    if (timerRemaining <= 0) {
+      disp.classList.add('done');
+      arc.style.stroke = '#22e58b';
+      status.textContent = timerMode === 'rest' ? 'DESCANSO TERMINADO // A DARLE' : 'PLANCHA COMPLETADA';
+    } else if (timerRunning && timerRemaining <= 3) {
+      disp.classList.add('urgent');
+      arc.style.stroke = '#ff4757';
+      status.textContent = 'PREPARADO...';
+    } else {
+      arc.style.stroke = '#29f2ff';
+      const label = timerMode === 'rest' ? `DESCANSO ${timerTarget}s` : `PLANCHA ${timerTarget}s`;
+      status.textContent = timerRunning ? `${label} // ACTIVO` : `LISTO // ${label}`;
+    }
+  }
+
+  function setTimerMode(mode) {
+    stopTimer();
+    timerMode = mode;
+    document.getElementById('modeRestBtn').classList.toggle('active', mode === 'rest');
+    document.getElementById('modePlankBtn').classList.toggle('active', mode === 'plank');
+    document.getElementById('restPresets').style.display = mode === 'rest' ? 'flex' : 'none';
+    document.getElementById('plankPresets').style.display = mode === 'plank' ? 'flex' : 'none';
+    document.getElementById('btnSendPlank').classList.toggle('show', mode === 'plank');
+
+    if (mode === 'rest') {
+      const restVal = parseInt(document.getElementById('inDescanso').value, 10) || 90;
+      timerTarget = restVal;
+      timerRemaining = restVal;
+    } else {
+      timerTarget = 90;
+      timerRemaining = 90;
+      timerElapsed = 0;
+    }
+    updateRadarVisual();
+  }
+
+  function selectRestPreset(sec) {
+    stopTimer();
+    timerMode = 'rest';
+    timerTarget = sec;
+    timerRemaining = sec;
+    document.querySelectorAll('#restPresets .chip').forEach(c => {
+      c.classList.toggle('active', c.textContent === sec + 's');
+    });
+    updateRadarVisual();
+  }
+
+  function selectPlankPreset(sec) {
+    stopTimer();
+    timerMode = 'plank';
+    timerTarget = sec;
+    timerRemaining = sec;
+    timerElapsed = 0;
+    document.querySelectorAll('#plankPresets .chip').forEach(c => {
+      const match = sec === 0 ? c.textContent.includes('Libre') : c.textContent === sec + 's';
+      c.classList.toggle('active', match);
+    });
+    updateRadarVisual();
+  }
+
+  function startTimer() {
+    getAudioCtx();
+    if (timerRunning) return;
+    if (timerMode === 'plank' && timerTarget === 0) {
+      timerStartTs = Date.now() - timerElapsed * 1000;
+    } else {
+      if (timerRemaining <= 0) timerRemaining = timerTarget;
+      timerEndTs = Date.now() + timerRemaining * 1000;
+    }
+    timerRunning = true;
+    lastBeepSec = -1;
+    requestWakeLock();
+    const btn = document.getElementById('btnStartPause');
+    btn.textContent = '⏸ PAUSAR';
+    btn.classList.add('running');
+
+    timerInterval = setInterval(() => {
+      if (timerMode === 'plank' && timerTarget === 0) {
+        timerElapsed = (Date.now() - timerStartTs) / 1000;
+        updateRadarVisual();
+      } else {
+        const left = (timerEndTs - Date.now()) / 1000;
+        timerRemaining = Math.max(0, left);
+        const ceilSec = Math.ceil(timerRemaining);
+
+        if (document.getElementById('chkBeeps').checked && ceilSec > 0 && ceilSec <= 3 && ceilSec !== lastBeepSec) {
+          lastBeepSec = ceilSec;
+          playBeep(980, 0.12);
+        }
+
+        updateRadarVisual();
+
+        if (timerRemaining <= 0) {
+          stopTimer();
+          playBell();
+          showToast(timerMode === 'rest' ? '🔔 DESCANSO TERMINADO' : '🔔 PLANCHA COMPLETADA');
+        }
+      }
+    }, 100);
+    updateRadarVisual();
+  }
+
+  function stopTimer() {
+    if (timerInterval) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+    timerRunning = false;
+    releaseWakeLock();
+    const btn = document.getElementById('btnStartPause');
+    btn.textContent = '▶ INICIAR';
+    btn.classList.remove('running');
+  }
+
+  function toggleTimer() {
+    if (timerRunning) {
+      stopTimer();
+      updateRadarVisual();
+    } else {
+      startTimer();
+    }
+  }
+
+  function resetTimer() {
+    stopTimer();
+    timerRemaining = timerTarget;
+    timerElapsed = 0;
+    updateRadarVisual();
+  }
+
+  function sendPlankToForm() {
+    const secs = timerTarget === 0
+      ? Math.round(timerElapsed)
+      : Math.round(timerTarget - timerRemaining) || timerTarget;
+    selectExercise('plancha');
+    document.getElementById('inPlancha').value = secs;
+    showToast(`PLANCHA REGISTRADA: ${secs}s`);
+  }
+
+  // ==================== DATA HELPERS ====================
+  function todayStr() {
+    const d = new Date();
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const yyyy = d.getFullYear();
+    return `${dd}/${mm}/${yyyy}`;
+  }
+
+  function parseDateKey(str) {
+    const p = (str || '').split('/');
+    if (p.length !== 3) return 0;
+    return parseInt(p[2] + p[1] + p[0], 10);
+  }
+
+  function parseTSVLines(raw) {
+    const lines = raw.split(/\r?\n/).map(l => l.trimEnd()).filter(l => l.trim().length > 0);
+    const out = [];
+    for (const line of lines) {
+      const cols = line.split('\t');
+      if (cols[0].toLowerCase() === 'fecha') continue;
+      if (cols.length < 7) continue;
+      out.push({
+        id: Date.now() + Math.random(),
+        Fecha: (cols[0] || '').trim(),
+        Stage: (cols[1] || '').trim(),
+        Bloque: (cols[2] || '').trim(),
+        Repeticiones: (cols[3] || '').trim(),
+        Duracion_Plancha: (cols[4] || '').trim(),
+        Notas: (cols[5] || '').trim(),
+        Ejercicio: (cols[6] || '').trim().toLowerCase(),
+        Descanso_Segundos: (cols[7] || '').trim()
+      });
+    }
+    return out;
+  }
+
+  function rowSignature(r) {
+    return [r.Fecha, r.Stage, r.Bloque, r.Repeticiones, r.Duracion_Plancha, r.Notas, r.Ejercicio, r.Descanso_Segundos].join('|');
+  }
+
+  function loadData() {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      try {
+        logs = JSON.parse(saved);
+      } catch (e) {
+        logs = parseTSVLines(SEED_TSV);
+      }
+    } else {
+      logs = parseTSVLines(SEED_TSV);
+      saveData();
+    }
+
+    const prefs = localStorage.getItem(PREFS_KEY);
+    if (prefs) {
+      try {
+        const p = JSON.parse(prefs);
+        soundEnabled = p.soundEnabled !== false;
+        document.getElementById('chkBeeps').checked = p.beeps !== false;
+        document.getElementById('chkAutoRest').checked = p.autoRest !== false;
+        document.getElementById('btnSoundToggle').classList.toggle('muted', !soundEnabled);
+      } catch (e) {}
+    }
+  }
+
+  function saveData() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(logs));
+  }
+
+  function savePrefs() {
+    localStorage.setItem(PREFS_KEY, JSON.stringify({
+      soundEnabled,
+      beeps: document.getElementById('chkBeeps').checked,
+      autoRest: document.getElementById('chkAutoRest').checked
+    }));
+  }
+
+  // ==================== FORM & ROUTINES ====================
+  function updateRoutineHints() {
+    const days = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+    const now = new Date();
+    const dIdx = now.getDay();
+    document.getElementById('wakeStatus').textContent = `HOY: ${days[dIdx].toUpperCase()}`;
+
+    const nextText = (dIdx === 3 || dIdx === 0) ? 'HOY TOCA ENTRENAR' : (dIdx < 3 ? 'PRÓX: MIÉRCOLES' : 'PRÓX: DOMINGO');
+    document.getElementById('nextDayBadge').textContent = nextText;
+
+    // Infer next stage numbers from history
+    let maxA = 0, maxB = 0;
+    logs.forEach(r => {
+      const mA = (r.Stage || '').match(/STAGE\s+18\s+S(\d+)/i);
+      if (mA) maxA = Math.max(maxA, parseInt(mA[1], 10));
+      const mB = (r.Stage || '').match(/STAGE\s+90S\s+S(\d+)/i);
+      if (mB) maxB = Math.max(maxB, parseInt(mB[1], 10));
+    });
+    const nextA = `STAGE 18 S${maxA + 1}`;
+    const nextB = `STAGE 90S S${maxB + 1}`;
+    document.getElementById('stageHintA').textContent = nextA;
+    document.getElementById('stageHintB').textContent = nextB;
+    if (!document.getElementById('inStage').value) {
+      document.getElementById('inStage').value = nextA;
+    }
+  }
+
+  function applyRoutine(type) {
+    document.querySelectorAll('.routine-card').forEach(c => c.classList.remove('active'));
+    document.getElementById('rc-' + type).classList.add('active');
+    if (type === 'A') {
+      document.getElementById('inStage').value = document.getElementById('stageHintA').textContent;
+      selectExercise('flexiones');
+    } else if (type === 'B') {
+      document.getElementById('inStage').value = document.getElementById('stageHintB').textContent;
+      selectExercise('pull up');
+    } else {
+      document.getElementById('inStage').value = 'FULL BODY';
+      selectExercise('flexiones');
+    }
+    showToast(`RUTINA ${type} CARGADA`);
+  }
+
+  function selectExercise(ex) {
+    currentExercise = ex;
+    document.querySelectorAll('.ex-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.ex === ex);
+    });
+    const isPlank = ex === 'plancha';
+    document.getElementById('wrapReps').style.display = isPlank ? 'none' : 'block';
+    document.getElementById('wrapPlancha').style.display = isPlank ? 'block' : 'none';
+
+    // Smart defaults
+    if (ex === 'flexiones') document.getElementById('inReps').value = 18;
+    if (ex === 'pull up') document.getElementById('inReps').value = 1;
+    if (ex === 'chin up') document.getElementById('inReps').value = 2;
+    if (ex === 'plancha') document.getElementById('inPlancha').value = 90;
+
+    // Auto-increment Bloque for today + exercise
+    const fecha = document.getElementById('inFecha').value.trim();
+    const todayEx = logs.filter(r => r.Fecha === fecha && r.Ejercicio === ex);
+    document.getElementById('inBloque').value = todayEx.length + 1;
+  }
+
+  function stepVal(id, delta, minVal) {
+    const el = document.getElementById(id);
+    const cur = parseFloat(el.value) || 0;
+    const next = Math.max(minVal, Math.round((cur + delta) * 10) / 10);
+    el.value = next;
+  }
+
+  function setNote(text, btn) {
+    document.getElementById('inNotas').value = text;
+    btn.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function setFormRest(val, btn) {
+    document.getElementById('inDescanso').value = val;
+    document.querySelectorAll('#formRestChips .chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function saveBlock() {
+    const fecha = document.getElementById('inFecha').value.trim() || todayStr();
+    const stage = document.getElementById('inStage').value.trim();
+    const bloque = document.getElementById('inBloque').value.trim();
+    const isPlank = currentExercise === 'plancha';
+    const reps = isPlank ? '' : document.getElementById('inReps').value.trim();
+    const plancha = isPlank ? document.getElementById('inPlancha').value.trim() : '';
+    const notas = document.getElementById('inNotas').value.trim();
+    const descanso = document.getElementById('inDescanso').value.trim();
+
+    const entry = {
+      id: Date.now() + Math.random(),
+      Fecha: fecha,
+      Stage: stage,
+      Bloque: bloque,
+      Repeticiones: reps,
+      Duracion_Plancha: plancha,
+      Notas: notas,
+      Ejercicio: currentExercise,
+      Descanso_Segundos: descanso
+    };
+
+    logs.push(entry);
+    saveData();
+    renderAll();
+
+    // Auto-increment bloque
+    document.getElementById('inBloque').value = (parseInt(bloque, 10) || 0) + 1;
+
+    // Auto-descanso al guardar
+    const restNum = parseInt(descanso, 10);
+    if (document.getElementById('chkAutoRest').checked && restNum > 0) {
+      setTimerMode('rest');
+      timerTarget = restNum;
+      timerRemaining = restNum;
+      document.querySelectorAll('#restPresets .chip').forEach(c => {
+        c.classList.toggle('active', c.textContent === restNum + 's');
+      });
+      startTimer();
+      showToast(`BLOQUE ${bloque} GUARDADO // DESCANSO ${restNum}s INICIADO`);
+    } else {
+      showToast(`BLOQUE ${bloque} GUARDADO`);
+    }
+  }
+
+  function deleteLog(id) {
+    logs = logs.filter(r => r.id !== id);
+    saveData();
+    renderAll();
+    showToast('REGISTRO ELIMINADO');
+  }
+
+  // ==================== RENDERERS ====================
+  function renderToday() {
+    const fecha = document.getElementById('inFecha').value.trim() || todayStr();
+    const list = logs.filter(r => r.Fecha === fecha);
+    document.getElementById('todayCount').textContent = `${list.length} REGISTROS`;
+    const el = document.getElementById('todayList');
+    if (list.length === 0) {
+      el.innerHTML = `<div style="font-family:var(--font-mono);font-size:12px;color:var(--text-muted);text-align:center;padding:12px;">SIN BLOQUES REGISTRADOS PARA ${fecha}</div>`;
+      return;
+    }
+    el.innerHTML = list.slice().reverse().map(r => `
+      <div class="log-item">
+        <div>
+          <div class="log-main">${r.Ejercicio.toUpperCase()} • B${r.Bloque} — ${r.Ejercicio === 'plancha' ? r.Duracion_Plancha + 's' : r.Repeticiones + ' reps'}</div>
+          <div class="log-meta">${r.Stage ? r.Stage + ' • ' : ''}${r.Notas || 'Sin notas'}${r.Descanso_Segundos ? ' • Desc: ' + r.Descanso_Segundos + 's' : ' • Último'}</div>
+        </div>
+        <button class="btn-del" onclick="deleteLog(${r.id})">✕</button>
+      </div>
+    `).join('');
+  }
+
+  function filterHistory(ex, btn) {
+    historyFilter = ex;
+    document.querySelectorAll('#historyFilterRow .chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    renderHistory();
+  }
+
+  function renderHistory() {
+    const filtered = historyFilter === 'all' ? logs : logs.filter(r => r.Ejercicio === historyFilter);
+    document.getElementById('totalLogsCount').textContent = `${filtered.length} BLOQUES`;
+    const groups = {};
+    filtered.forEach(r => {
+      if (!groups[r.Fecha]) groups[r.Fecha] = [];
+      groups[r.Fecha].push(r);
+    });
+    const dates = Object.keys(groups).sort((a, b) => parseDateKey(b) - parseDateKey(a));
+    const el = document.getElementById('historyList');
+    if (dates.length === 0) {
+      el.innerHTML = `<div style="font-family:var(--font-mono);font-size:12px;color:var(--text-muted);text-align:center;padding:18px;">SIN DATOS</div>`;
+      return;
+    }
+    el.innerHTML = dates.map(d => {
+      const items = groups[d];
+      const stage = items.find(x => x.Stage)?.Stage || '';
+      return `
+        <div class="date-header"><span>${d}</span><span>${stage}</span></div>
+        ${items.map(r => `
+          <div class="log-item">
+            <div>
+              <div class="log-main">${r.Ejercicio.toUpperCase()} • B${r.Bloque} — ${r.Ejercicio === 'plancha' ? r.Duracion_Plancha + 's' : r.Repeticiones + ' reps'}</div>
+              <div class="log-meta">${r.Notas || '-'}${r.Descanso_Segundos ? ' • Desc: ' + r.Descanso_Segundos + 's' : ''}</div>
+            </div>
+            <button class="btn-del" onclick="deleteLog(${r.id})">✕</button>
+          </div>
+        `).join('')}
+      `;
+    }).join('');
+  }
+
+  function buildSparkSVG(points, unit) {
+    if (points.length === 0) {
+      return `<div style="height:100%;display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">SIN DATOS SUFICIENTES</div>`;
+    }
+    const w = 320, h = 130, pad = 22;
+    const vals = points.map(p => p.val);
+    const maxV = Math.max(...vals, 1);
+    const minV = Math.min(...vals, 0);
+    const span = Math.max(maxV - minV, 1);
+
+    const coords = points.map((p, i) => {
+      const x = points.length === 1 ? w / 2 : pad + (i / (points.length - 1)) * (w - pad * 2);
+      const y = h - pad - ((p.val - minV) / span) * (h - pad * 2);
+      return { x, y, ...p };
+    });
+
+    const poly = coords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+    const area = `${coords[0].x.toFixed(1)},${h - pad} ${poly} ${coords[coords.length - 1].x.toFixed(1)},${h - pad}`;
+
+    return `
+      <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:100%;">
+        <defs>
+          <linearGradient id="cg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#29f2ff" stop-opacity="0.32"/>
+            <stop offset="100%" stop-color="#29f2ff" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <line x1="${pad}" y1="${h - pad}" x2="${w - pad}" y2="${h - pad}" stroke="rgba(41,242,255,0.2)" stroke-width="1"/>
+        <polygon points="${area}" fill="url(#cg)"/>
+        <polyline points="${poly}" fill="none" stroke="#29f2ff" stroke-width="2.2"/>
+        ${coords.map(c => `
+          <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3.5" fill="#fff" stroke="#29f2ff" stroke-width="2"/>
+          <text x="${c.x.toFixed(1)}" y="${(c.y - 8).toFixed(1)}" fill="#e6fbff" font-size="9" font-family="Share Tech Mono, monospace" text-anchor="middle">${Math.round(c.val * 10) / 10}${unit}</text>
+          <text x="${c.x.toFixed(1)}" y="${h - 6}" fill="#7eb8cc" font-size="8.5" font-family="Share Tech Mono, monospace" text-anchor="middle">${c.label}</text>
+        `).join('')}
+      </svg>
+    `;
+  }
+
+  function renderProgress() {
+    const dates = [...new Set(logs.map(r => r.Fecha))].sort((a, b) => parseDateKey(a) - parseDateKey(b));
+    document.getElementById('kpiSessions').textContent = dates.length;
+    document.getElementById('kpiBlocks').textContent = logs.length;
+
+    const maxPush = logs.filter(r => r.Ejercicio === 'flexiones').reduce((m, r) => Math.max(m, parseFloat(r.Repeticiones) || 0), 0);
+    const maxPlank = logs.filter(r => r.Ejercicio === 'plancha').reduce((m, r) => Math.max(m, parseFloat(r.Duracion_Plancha) || 0), 0);
+    document.getElementById('kpiMaxPush').textContent = maxPush;
+    document.getElementById('kpiMaxPlank').textContent = maxPlank + 's';
+
+    const flexPts = [], plankPts = [], pullPts = [];
+    dates.slice(-10).forEach(d => {
+      const shortD = d.slice(0, 5);
+      const dayRows = logs.filter(r => r.Fecha === d);
+      const fSum = dayRows.filter(r => r.Ejercicio === 'flexiones').reduce((s, r) => s + (parseFloat(r.Repeticiones) || 0), 0);
+      const pSum = dayRows.filter(r => r.Ejercicio === 'plancha').reduce((s, r) => s + (parseFloat(r.Duracion_Plancha) || 0), 0);
+      const uSum = dayRows.filter(r => r.Ejercicio === 'pull up' || r.Ejercicio === 'chin up').reduce((s, r) => s + (parseFloat(r.Repeticiones) || 0), 0);
+      if (fSum > 0) flexPts.push({ label: shortD, val: fSum });
+      if (pSum > 0) plankPts.push({ label: shortD, val: pSum });
+      if (uSum > 0) pullPts.push({ label: shortD, val: uSum });
+    });
+
+    document.getElementById('chartFlexiones').innerHTML = buildSparkSVG(flexPts, '');
+    document.getElementById('chartPlancha').innerHTML = buildSparkSVG(plankPts, 's');
+    document.getElementById('chartPulls').innerHTML = buildSparkSVG(pullPts, '');
+  }
+
+  function buildTSV(onlyToday = false) {
+    const header = 'Fecha\tStage\tBloque\tRepeticiones\tDuracion_Plancha\tNotas\tEjercicio\tDescanso_Segundos';
+    const fecha = document.getElementById('inFecha').value.trim() || todayStr();
+    const rows = (onlyToday ? logs.filter(r => r.Fecha === fecha) : logs)
+      .slice()
+      .sort((a, b) => parseDateKey(a.Fecha) - parseDateKey(b.Fecha));
+    const lines = rows.map(r => [
+      r.Fecha, r.Stage, r.Bloque, r.Repeticiones, r.Duracion_Plancha, r.Notas, r.Ejercicio, r.Descanso_Segundos
+    ].join('\t'));
+    return [header, ...lines].join('\n');
+  }
+
+  function renderExport() {
+    document.getElementById('tsvPreview').value = buildTSV(false);
+  }
+
+  function copyTSV(onlyToday) {
+    const txt = buildTSV(onlyToday);
+    navigator.clipboard.writeText(txt).then(() => {
+      showToast(onlyToday ? 'TSV DE HOY COPIADO' : 'TSV COMPLETO COPIADO');
+    }).catch(() => {
+      const ta = document.getElementById('tsvPreview');
+      ta.value = txt;
+      ta.select();
+      document.execCommand('copy');
+      showToast('TSV COPIADO');
+    });
+  }
+
+  function downloadTSV() {
+    const blob = new Blob([buildTSV(false)], { type: 'text/tab-separated-values;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `calistenia_${todayStr().replace(/\//g, '-')}.tsv`;
+    a.click();
+    showToast('ARCHIVO .TSV DESCARGADO');
+  }
+
+  function importTSV() {
+    const raw = document.getElementById('tsvImport').value;
+    const parsed = parseTSVLines(raw);
+    if (parsed.length === 0) {
+      showToast('NO SE DETECTARON FILAS VÁLIDAS');
+      return;
+    }
+    const existing = new Set(logs.map(rowSignature));
+    let added = 0;
+    parsed.forEach(r => {
+      const sig = rowSignature(r);
+      if (!existing.has(sig)) {
+        logs.push(r);
+        existing.add(sig);
+        added++;
+      }
+    });
+    saveData();
+    document.getElementById('tsvImport').value = '';
+    renderAll();
+    showToast(`IMPORTADAS ${added} FILAS NUEVAS`);
+  }
+
+  // ==================== NAV & UI ====================
+  function switchTab(name, btn) {
+    document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    if (name === 'progress') renderProgress();
+    if (name === 'export') renderExport();
+    if (name === 'history') renderHistory();
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2300);
+  }
+
+  function renderAll() {
+    updateRoutineHints();
+    renderToday();
+    renderHistory();
+    renderProgress();
+    renderExport();
+  }
+
+  // ==================== INIT ====================
+  document.getElementById('inFecha').value = todayStr();
+  loadData();
+  renderAll();
+  selectExercise('flexiones');
+  updateRadarVisual();
+</script>
+</body>
+</html>
